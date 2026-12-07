@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Cevap · DevDesk Belge Asistanı{% endblock %}
+{% block content %}
+<section class="card question-card">
+  <p class="eyebrow">Soru</p>
+  <h1>{{ question }}</h1>
+</section>
+
+<section class="card">
+  <div class="section-head">
+    <h2>Cevap</h2>
+    <div class="meta-row">
+      {% if result.evidence_sufficient %}
+        <span class="badge ok">Kanıt yeterli</span>
+      {% else %}
+        <span class="badge warn">Kanıt yetersiz</span>
+      {% endif %}
+      <span class="badge">Model: {{ model }}</span>
+    </div>
+  </div>
+  <div class="answer-body">{{ result.answer }}</div>
+  <p class="muted"><strong>Kanıt değerlendirmesi:</strong> {{ result.evidence_note }}</p>
+  <p class="muted">
+    {{ result.searches }} arama yapıldı · {{ result.source_ids|length }} kaynak kullanıldı.
+  </p>
+</section>
+
+<section class="card">
+  <h2>Kaynaklar</h2>
+  {% if result.sources %}
+    <ul class="sources">
+      {% for source in result.sources %}
+        <li id="kaynak-{{ source.source_id }}">
+          <div class="source-head">
+            <strong>[{{ source.source_id }}] {{ source.hit.doc_title }}</strong>
+            <span class="muted">{{ source.hit.heading }}</span>
+          </div>
+          <p class="muted">
+            <code>{{ source.hit.doc_path }}</code> · satır {{ source.hit.start_line }}-{{ source.hit.end_line }}
+            · benzerlik {{ "%.4f"|format(source.hit.score) }}
+          </p>
+          <p class="snippet">{{ source.hit.snippet }}</p>
+          <a href="{{ url_for('main.document_detail', doc_path=source.hit.doc_path) }}">Belgeyi aç</a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">Kanıt yetersiz olduğu için kaynak kullanılmadı.</p>
+  {% endif %}
+</section>
+
+{% if result.steps %}
+<section class="card">
+  <h2>Araç çağrıları</h2>
+  <p class="muted">
+    Gerçek <code>belge_ara</code> çağrıları; metin halindeki arama iddiaları araç
+    kullanımı sayılmaz.
+  </p>
+  <table>
+    <thead>
+      <tr><th>Adım</th><th>Sorgu</th><th>k</th><th>Bulunan</th><th>Yeni kaynak</th></tr>
+    </thead>
+    <tbody>
+      {% for step in result.steps %}
+        <tr>
+          <td>{{ step.step }}</td>
+          <td><code>{{ step.query }}</code></td>
+          <td>{{ step.k }}</td>
+          <td>{{ step.hit_count }}</td>
+          <td>{{ step.new_sources }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+<p><a class="button-link" href="{{ url_for('main.index') }}">Yeni soru sor</a></p>
+{% endblock %}

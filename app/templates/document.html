@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}{{ document.title }} · DevDesk Belge Asistanı{% endblock %}
+{% block content %}
+{% set doc_type_labels = {
+  "kurulum": "Kurulum",
+  "api": "API",
+  "yetki": "Yetki",
+  "hata-giderme": "Hata giderme",
+  "surum-notu": "Sürüm notu"
+} %}
+
+<nav class="breadcrumb">
+  <a href="{{ url_for('main.documents') }}">Belgeler</a> / <code>{{ document.path }}</code>
+</nav>
+
+<section class="card">
+  <div class="section-head">
+    <h2>Belge Anlama Ajanı</h2>
+    <form method="post" action="{{ url_for('main.analyze_document', doc_path=document.path) }}">
+      {% if analysis %}<input type="hidden" name="force" value="1">{% endif %}
+      <button type="submit" class="small">
+        {% if analysis %}Yeniden analiz et (OpenAI API){% else %}Belgeyi analiz et (OpenAI API){% endif %}
+      </button>
+    </form>
+  </div>
+
+  {% if analysis_error %}
+    <div class="notice error">
+      <strong>Hata.</strong> Son analiz denemesi başarısız oldu; ayrıntı yukarıdaki
+      mesajda. Geçersiz çıktı sessizce düzeltilmedi veya uydurulmuş bilgiyle
+      tamamlanmadı.
+    </div>
+  {% endif %}
+
+  {% if analysis %}
+    <div class="meta-row">
+      {% if analysis_state == "fresh" %}
+        <span class="badge ok">Gerçek API sonucu</span>
+      {% else %}
+        <span class="badge">Kayıtlı sonuç</span>
+      {% endif %}
+      <span class="muted">
+        {{ doc_type_labels.get(analysis.doc_type, analysis.doc_type) }} ·
+        {{ analysis.model }} · {{ analysis.created_at | tr_datetime }}
+      </span>
+    </div>
+
+    <dl class="analysis-meta">
+      <dt>Belge türü</dt>
+      <dd>{{ doc_type_labels.get(analysis.doc_type, analysis.doc_type) }} ({{ analysis.doc_type }})</dd>
+      <dt>Sürüm</dt>
+      <dd>
+        {% if analysis.version %}<code>{{ analysis.version }}</code>
+        {% else %}Belgede sürüm bilgisi yok (null){% endif %}
+      </dd>
+      <dt>Parça</dt>
+      <dd>{{ chunks|length }} parça üzerinden analiz edildi</dd>
+    </dl>
+
+    {% if analysis.headings %}
+      <h3>Başlıklar</h3>
+      <ul>
+        {% for heading in analysis.headings %}<li>{{ heading }}</li>{% endfor %}
+      </ul>
+    {% endif %}
+
+    <h3>Temel bilgiler</h3>
+    {% if analysis.key_facts %}
+      <ul class="facts">
+        {% for fact in analysis.key_facts %}
+          <li>
+            <span>{{ fact.fact }}</span>
+            <div class="chips">
+              {% for chunk_id in fact.chunk_ids %}
+                <span class="chip mono">{{ chunk_id }}</span>
+              {% endfor %}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">Model temel bilgi döndürmedi.</p>
+    {% endif %}
+
+    <p class="muted">
+      Düzeltme denemesi:
+      {% if analysis.repair_attempted %}
+        kullanıldı ({{ "başarılı" if analysis.repair_succeeded else "başarısız" }})
+      {% else %}
+        kullanılmadı
+      {% endif %}
+      · Token kullanımı: {{ analysis.total_tokens }}
+      ({{ analysis.usage|length }} çağrı)
+    </p>
+    <p class="muted">
+      Bu panel yalnızca özet gösterir. Cevaplarda kanıt olarak özgün belge parçaları
+      kullanılır; ajan çıktısı özgün belgenin yerine geçmez.
+    </p>
+  {% elif stale_analysis %}
+    <div class="notice warn">
+      <strong>Eski analiz kullanılmıyor.</strong>
+      Belge veya parçaları değişti. Kayıtlı sonuç güncelmiş gibi gösterilmiyor;
+      güncel sonuç için yeniden analiz edin.
+    </div>
+  {% else %}
+    <p class="muted">
+      Bu belge için henüz analiz yok. Analiz, OpenAI API çağrısı yapar ve yalnızca
+      düğmeye bastığınızda çalışır.
+    </p>
+  {% endif %}
+</section>
+
+<article class="card doc-content">
+  {{ document.text | markdown }}
+</article>
+{% endblock %}

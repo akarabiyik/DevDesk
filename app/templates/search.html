@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Arama Denemesi · DevDesk Belge Asistanı{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h1>Arama denemesi</h1>
+  <p>
+    <code>belge_ara(sorgu, k=3)</code> aracını doğrudan deneyin. TF-IDF indeksi
+    kullanılır; bu işlem API çağrısı yapmaz ve ücretsizdir.
+  </p>
+</section>
+
+<section class="card">
+  <form method="get" action="{{ url_for('main.search') }}" class="search-form">
+    <div class="field grow">
+      <label for="q">Sorgu</label>
+      <input id="q" type="search" name="q" value="{{ query }}"
+        placeholder="Aranacak kelime veya ifade" maxlength="500">
+    </div>
+    <div class="field k-field">
+      <label for="k">k</label>
+      <input id="k" type="number" name="k" min="1" max="3" value="{{ k }}">
+    </div>
+    <button type="submit">Ara</button>
+  </form>
+  <p class="muted">
+    Sorgu en fazla 500 karakter, k en fazla 3 sonuç. Puan, TF-IDF kosinüs
+    benzerliğidir; cevabın doğru olma olasılığı değildir.
+  </p>
+
+  {% if error %}
+    <div class="notice error">{{ error }}</div>
+  {% endif %}
+
+  {% if searched %}
+    <div class="search-summary">
+      <span>Sorgu: <code>{{ query }}</code></span>
+      <span class="badge">k={{ k }}</span>
+      <span class="badge">{{ hits|length }} sonuç</span>
+    </div>
+
+    {% for hit in hits %}
+      <article class="hit source-card">
+        <div class="source-head">
+          <strong>{{ hit.heading or hit.doc_title }}</strong>
+          <span class="badge">Benzerlik: {{ "%.4f"|format(hit.score) }}</span>
+        </div>
+        <p class="muted">
+          <code>{{ hit.doc_path }}</code> · satır {{ hit.start_line }}-{{ hit.end_line }}
+          · <code>{{ hit.chunk_id }}</code>
+        </p>
+        <pre class="chunk-text">{{ hit.text }}</pre>
+      </article>
+    {% else %}
+      {% if not error %}
+        <p>Bu sorgu için sonuç bulunamadı (sıfır puanlı sonuçlar döndürülmez).</p>
+      {% endif %}
+    {% endfor %}
+
+    {% if payload_json %}
+      <details class="tool-output">
+        <summary>Araç çıktısı (JSON)</summary>
+        <pre class="chunk-text">{{ payload_json }}</pre>
+      </details>
+    {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

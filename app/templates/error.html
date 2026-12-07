@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · DevDesk Belge Asistanı{% endblock %}
+{% block content %}
+<section class="card error-card">
+  <h1>{{ title }}</h1>
+  <p>{{ message }}</p>
+  {% if hint %}<p class="muted">{{ hint }}</p>{% endif %}
+  <a class="button-link" href="{{ url_for('main.index') }}">Ana sayfaya dön</a>
+</section>
+{% endblock %}

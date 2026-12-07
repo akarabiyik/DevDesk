@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevDesk A/B Deney Raporu</title>
+<style>
+  :root {
+    --bg: #f4f6f8;
+    --card: #ffffff;
+    --text: #1d2733;
+    --muted: #5c6b7a;
+    --border: #d9e0e7;
+    --accent: #0f5ea8;
+    --ok-bg: #e3f4e8;
+    --ok-text: #1d6b36;
+    --warn-bg: #fdf0d5;
+    --warn-text: #855b06;
+    --err-bg: #fde4e4;
+    --err-text: #8a1f1f;
+    --code-bg: #eef2f6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    line-height: 1.55;
+  }
+  header, main, footer {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 1.2rem;
+  }
+  header { padding-top: 2rem; }
+  header h1 { margin: 0 0 .4rem; font-size: 1.7rem; }
+  header p { margin: 0 0 .3rem; color: var(--muted); }
+  main { padding-bottom: 2rem; }
+  footer { color: var(--muted); font-size: .85rem; padding-bottom: 2rem; }
+  h2 { font-size: 1.2rem; margin: 0 0 .8rem; }
+  h3 { font-size: 1rem; margin: 1rem 0 .4rem; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.1rem 1.2rem;
+    margin: 1rem 0;
+  }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 1rem;
+  }
+  .stat { margin: 0; display: flex; flex-direction: column; gap: .2rem; }
+  .stat-label { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; }
+  .stat-value { font-size: 1.15rem; font-weight: 700; }
+  .stat-note { color: var(--muted); font-size: .85rem; }
+  .muted, .small { color: var(--muted); font-size: .87rem; }
+  .unknown { color: var(--warn-text); font-weight: 600; }
+  .error-text { color: var(--err-text); }
+  code {
+    background: var(--code-bg);
+    padding: .08rem .3rem;
+    border-radius: 4px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: .88em;
+    overflow-wrap: anywhere;
+  }
+  pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: #f7fafc;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: .7rem .8rem;
+    font-size: .85rem;
+  }
+  .empty { border-left: 5px solid var(--accent); }
+  .badge, .status {
+    display: inline-block;
+    border-radius: 999px;
+    padding: .12rem .55rem;
+    font-size: .78rem;
+    font-weight: 700;
+    background: #e7edf3;
+  }
+  .status.ok { background: var(--ok-bg); color: var(--ok-text); }
+  .status.error { background: var(--err-bg); color: var(--err-text); }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid var(--border); padding: .5rem .55rem; text-align: left; vertical-align: top; }
+  th { background: #eef3f8; font-size: .85rem; }
+  table.ab { table-layout: fixed; }
+  table.ab > thead > tr > th:nth-child(1) { width: 22%; }
+  table.ab > thead > tr > th:nth-child(2),
+  table.ab > thead > tr > th:nth-child(3) { width: 39%; }
+  .question { background: #fbfcfd; }
+  .run { font-size: .9rem; }
+  .run-head { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .5rem; }
+  .answer {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: #fbfcfd;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: .6rem .7rem;
+    margin-bottom: .5rem;
+  }
+  .error-box {
+    background: var(--err-bg);
+    color: var(--err-text);
+    border-radius: 7px;
+    padding: .6rem .7rem;
+    margin-bottom: .5rem;
+  }
+  .metrics {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: .15rem .7rem;
+    font-size: .85rem;
+    margin: .6rem 0;
+  }
+  .metrics dt { font-weight: 700; }
+  .metrics dd { margin: 0; }
+  details { margin: .5rem 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  .source, .calls { margin-left: .6rem; border-left: 3px solid #cfe0ef; padding-left: .6rem; }
+  .score { color: var(--muted); font-weight: 400; }
+  .human-eval {
+    border: 1px dashed var(--border);
+    border-radius: 7px;
+    padding: .6rem .7rem;
+    margin-top: .6rem;
+  }
+  .human-eval legend { font-weight: 700; padding: 0 .3rem; }
+  .human-eval label { display: inline-flex; gap: .25rem; align-items: center; margin-right: .7rem; font-size: .85rem; }
+  .human-eval textarea { width: 100%; margin-top: .4rem; font: inherit; padding: .4rem; border: 1px solid var(--border); border-radius: 6px; }
+  .chart-row {
+    display: grid;
+    grid-template-columns: 8rem 1fr 11rem;
+    gap: .6rem;
+    align-items: center;
+    margin: .35rem 0;
+    font-size: .85rem;
+  }
+  .chart-track {
+    background: #e9eef4;
+    border-radius: 999px;
+    height: 1rem;
+    overflow: hidden;
+  }
+  .chart-bar { background: var(--accent); height: 100%; border-radius: 999px; }
+  .chart-track.unknown-track {
+    background: repeating-linear-gradient(45deg, #f3e6c8, #f3e6c8 6px, #fdf0d5 6px, #fdf0d5 12px);
+    color: var(--warn-text);
+    font-size: .72rem;
+    padding-left: .5rem;
+    line-height: 1rem;
+  }
+  .chart-value { color: var(--muted); }
+  .cost-table th { width: 16rem; }
+  .note {
+    background: var(--warn-bg);
+    color: var(--warn-text);
+    border-radius: 7px;
+    padding: .6rem .8rem;
+  }
+  @media print {
+    body { background: #fff; }
+    .card { break-inside: avoid; }
+    details { open: true; }
+  }
+</style>
+</head>
+<body>
+
+
+
+<header>
+  <h1>DevDesk A/B Deney Raporu</h1>
+  <p>Oluşturma: 2026-12-07T17:44:16Z</p>
+  
+  <p class="small">
+    A = Kaynaksız (yalnız soru + kısa cevap talimatı) ·
+    B = Kaynaklı (Bilgiye Erişim Ajanı) ·
+    Her soru bağımsız oturumdur.
+  </p>
+</header>
+
+<main>
+  
+  <section class="card empty">
+    <h2>Henüz gerçek koşu yok</h2>
+    <p>Bu raporda gösterilecek gerçek deney sonucu bulunmuyor. Örnek veya uydurma sonuç gösterilmez.</p>
+    <p>Planlanan deney: 12 soru × 2 mod = 24 koşu (A / Kaynaksız, B / Kaynaklı).</p>
+    <details>
+      <summary>Deney soruları</summary>
+      <ol>
+        <li>Uygulama hangi Python sürümünü kullanıyor?</li><li>Başlatma komutu ve varsayılan port nedir?</li><li>Güncel talep oluşturma adresi nedir?</li><li>Güncel sürümde zorunlu alanlar nelerdir?</li><li>Hangi priority değerleri geçerlidir?</li><li>Üye başkasının talebini görebilir mi?</li><li>Üye talep kapatmaya çalışıp 403 aldı; neden?</li><li>Dakikada 70 istek atınca 429 aldım; ne yapmalıyım?</li><li>Eski POST /api/tickets adresini kullanabilir miyim?</li><li>Redis hangi portta çalışıyor?</li><li>Mobil uygulama desteği var mı?</li><li>Yedekler kaç gün saklanıyor?</li>
+      </ol>
+    </details>
+    <p class="small">Koşular başlatılmadı. Gerçek sonuçlar üretildiğinde rapor aynı komutla yeniden oluşturulur.</p>
+  </section>
+  
+
+  <section class="card">
+    <h2>Maliyet özeti</h2>
+    <table class="cost-table">
+      <tbody>
+        <tr>
+          <th>Belge hazırlama (ayrı)</th>
+          <td>Kayıt yok</td>
+        </tr>
+        <tr>
+          <th>Soru-cevap koşuları</th>
+          <td>Bilinmiyor</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="small">
+      OpenCode geliştirme maliyeti bu toplama dahil değildir. Fiyatlar yapılandırılabilir
+      ortam değişkenlerinden okunur; eksik ölçüm sıfır değil “Bilinmiyor” olarak gösterilir.
+      Fiyat değişkenleri tanımlı olmadığı için maliyet bilinmiyor.
+    </p>
+    
+      <p class="small">Belge hazırlama kaydı yok.</p>
+    
+  </section>
+
+  
+</main>
+
+<footer>
+  Bu rapor çevrimdışı açılabilen tek bir HTML dosyasıdır. Model metinleri güvenli düz metin olarak gösterilir.
+  OpenCode geliştirme maliyeti deney maliyetlerine dahil edilmemiştir.
+</footer>
+
+</body>
+</html>

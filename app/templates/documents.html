@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Belgeler · DevDesk Belge Asistanı{% endblock %}
+{% block content %}
+<section class="page-head">
+  <h1>Belgeler ve analizler</h1>
+  <p>
+    Belge analizi OpenAI API kullanır ve ücretlendirilebilir. Analizler yalnızca
+    <strong>Analiz et</strong> düğmesine bastığınızda çalışır; uygulama açılışında
+    otomatik başlatılmaz.
+  </p>
+</section>
+
+<section class="card">
+  {% if entries %}
+    <table class="doc-table">
+      <thead>
+        <tr><th>Belge</th><th>Dosya</th><th>Analiz durumu</th><th>İşlem</th></tr>
+      </thead>
+      <tbody>
+        {% for entry in entries %}
+          <tr>
+            <td>
+              <a href="{{ url_for('main.document_detail', doc_path=entry.document.path) }}">
+                {{ entry.document.title }}
+              </a>
+            </td>
+            <td><code>{{ entry.document.path }}</code></td>
+            <td>
+              {% if entry.analysis %}<span class="badge ok">Güncel</span>
+              {% elif entry.stale %}<span class="badge warn">Eski (güncel değil)</span>
+              {% else %}<span class="badge">Yok</span>{% endif %}
+            </td>
+            <td>
+              <form method="post" action="{{ url_for('main.analyze_document', doc_path=entry.document.path) }}">
+                <button type="submit" class="small">Analiz et (API)</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>Henüz belge yok. <code>docs/</code> klasörüne Markdown dosyaları ekleyin.</p>
+  {% endif %}
+  <p class="muted">Kullanılan model: <code>{{ model }}</code></p>
+</section>
+
+<section class="card">
+  <div class="section-head">
+    <h2>Belgeler ve parçalar</h2>
+    <span class="badge">{{ info.chunk_count }} parça · {{ info.document_count }} belge</span>
+  </div>
+  <p class="muted">
+    Parçalar önce başlıklara göre oluşturulur; uzun bölümler en fazla yaklaşık
+    {{ index_config.chunk_max_words }} kelimelik dilimlere ayrılır, kısa bölümler
+    doldurulmaz. Satır numaraları özgün dosyadan Python koduyla hesaplanır.
+    Bir parçaya tıklayınca özgün metni ve satır aralığını görürsünüz.
+  </p>
+
+  {% for entry in entries %}
+    <details class="doc-group">
+      <summary>
+        <strong>{{ entry.document.title }}</strong>
+        <code>{{ entry.document.path }}</code>
+        <span class="badge">{{ chunks_by_doc.get(entry.document.path, [])|length }} parça</span>
+        <span class="muted">sha256: {{ entry.document.sha256[:12] }}</span>
+      </summary>
+      {% for chunk in chunks_by_doc.get(entry.document.path, []) %}
+        <details class="chunk">
+          <summary>
+            <strong>{{ chunk.heading or chunk.doc_title }}</strong>
+            <span class="muted">satır {{ chunk.start_line }}-{{ chunk.end_line }}</span>
+            <code>{{ chunk.chunk_id }}</code>
+          </summary>
+          <p class="muted">
+            Satır aralığı: {{ chunk.start_line }}-{{ chunk.end_line }} ·
+            {{ chunk.text.split()|length }} kelime
+          </p>
+          <pre class="chunk-text">{{ chunk.text }}</pre>
+        </details>
+      {% else %}
+        <p class="muted">Bu belgede parça yok.</p>
+      {% endfor %}
+    </details>
+  {% else %}
+    <p>Henüz belge yok. <code>docs/</code> klasörüne Markdown veya TXT dosyaları ekleyin.</p>
+  {% endfor %}
+</section>
+{% endblock %}

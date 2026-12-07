@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Ana Sayfa · DevDesk Belge Asistanı{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>DevDesk belgelerinize sorun</h1>
+  <p>
+    Yerel Markdown belgelerinde TF-IDF ile arama yapılır; cevap gerçek OpenAI
+    modeliyle üretilir ve kaynak numaralarıyla birlikte gösterilir.
+  </p>
+</section>
+
+<div class="grid two">
+  <section class="card">
+    <h2>Soru sor</h2>
+    <form method="post" action="{{ url_for('main.ask') }}">
+      <label for="question">Sorunuz</label>
+      <textarea id="question" name="question" rows="4" required
+        placeholder="Örn. 401 hatası aldığımda ne yapmalıyım?"></textarea>
+      <button type="submit">Bilgiye Erişim Ajanına Gönder</button>
+    </form>
+    <p class="muted">
+      Model: <code>{{ model }}</code> · Anahtar <code>OPENAI_API_KEY</code>
+      ortam değişkeninden veya <code>.env</code> dosyasından okunur.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>İndeks durumu</h2>
+    <dl class="stats">
+      <div><dt>Belge</dt><dd>{{ info.document_count }}</dd></div>
+      <div><dt>Parça</dt><dd>{{ info.chunk_count }}</dd></div>
+      <div><dt>Son işleme</dt><dd>{{ info.built_at | tr_datetime }}</dd></div>
+    </dl>
+    {% if info.reused %}
+      <p class="badge ok">Önbellekteki indeks kullanıldı</p>
+    {% elif info.rebuilt %}
+      <p class="badge warn">İndeks yeniden oluşturuldu</p>
+    {% endif %}
+    {% if info.reasons %}
+      <ul class="reasons">
+        {% for reason in info.reasons %}<li>{{ reason }}</li>{% endfor %}
+      </ul>
+    {% endif %}
+    <form method="post" action="{{ url_for('main.rebuild_index') }}">
+      <button type="submit" class="secondary">Belgeleri yeniden işle</button>
+    </form>
+    <p class="muted">
+      İndeks <code>data/search_index.json</code> dosyasında önbelleklenir; her
+      açılışta yeniden oluşturulmaz. Yerel indeks oluşturmak API çağrısı gerektirmez.
+    </p>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Yerel arama (ücretsiz)</h2>
+  <form method="get" action="{{ url_for('main.search') }}" class="inline-form">
+    <input type="search" name="q" placeholder="TF-IDF ile belgelerde ara" aria-label="Arama">
+    <button type="submit">Ara</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Ajanlar</h2>
+  <div class="grid two">
+    <div>
+      <h3>Belge Anlama Ajanı</h3>
+      <p>
+        Belgeleri sınıflandırır ve kaynakla ilişkili yapılandırılmış bilgi
+        çıkarır. Ücretli OpenAI çağrısı yapar; yalnızca siz başlattığınızda çalışır.
+      </p>
+      <a class="button-link" href="{{ url_for('main.documents') }}">Belgeleri ve analizleri aç</a>
+    </div>
+    <div>
+      <h3>Bilgiye Erişim Ajanı</h3>
+      <p>
+        TF-IDF arama aracını kullanır, kanıtları değerlendirir ve kaynak
+        numaralı cevap üretir. Kanıt yetersizse tahmin yürütmez.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Belgeler</h2>
+  {% if entries %}
+    <ul class="doc-list">
+      {% for entry in entries %}
+        <li>
+          <a href="{{ url_for('main.document_detail', doc_path=entry.document.path) }}">
+            {{ entry.document.title }}
+          </a>
+          <code>{{ entry.document.path }}</code>
+          {% if entry.analysis %}<span class="badge ok">Analiz güncel</span>
+          {% elif entry.stale %}<span class="badge warn">Analiz eski</span>
+          {% else %}<span class="badge">Analiz yok</span>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Henüz belge yok. <code>docs/</code> klasörüne Markdown dosyaları ekleyin.</p>
+  {% endif %}
+</section>
+{% endblock %}
